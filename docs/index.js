@@ -456,6 +456,19 @@ const plugin = {
 													},
 												});
 
+											const ROW_ORDER = ["Remove Edit History", "Delete Kept Message", "View thread", "Ping in thread"];
+// Insert a menu row at a fixed place regardless of which plugin patched first.
+function insertOrdered(rows, el, label) {
+  const mine = ROW_ORDER.indexOf(label);
+  let above = -1, below = -1;
+  rows.forEach((r, i) => {
+    const o = ROW_ORDER.indexOf(r && r.props && r.props.label);
+    if (o < 0 || o === mine) return;
+    if (o < mine) above = i;
+    else if (below < 0) below = i;
+  });
+  rows.splice(above >= 0 ? above + 1 : below >= 0 ? below : 0, 0, el);
+}
 											const buttons = [];
 											if (edits.has(message.id)) {
 												buttons.push(makeButton("Remove Edit History", PENCIL, () => removeEditHistory(channelId, message.id)));
@@ -472,7 +485,7 @@ const plugin = {
 														group,
 														(c) => Array.isArray(c) && c.some((ch) => ch?.type?.name === "ActionSheetRow")
 													);
-													if (rows) { rows.unshift(...buttons); return; }
+													if (rows) { for (const b of buttons) insertOrdered(rows, b, b.props.label); return; }
 												}
 												if (ActionSheetRow.Group) {
 													groups.splice(0, 0, React.createElement(ActionSheetRow.Group, null, ...buttons));
